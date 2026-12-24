@@ -1,0 +1,27 @@
+# Local dev values for wrangler. Copy to .dev.vars (gitignored) and fill in.
+# ALLOWED_ORIGIN is set in wrangler.jsonc; override here if needed.
+
+# Origin used to build OAuth callback URLs. Use the URL you actually browse in
+# dev (Vite serves http://localhost:5173) so OAuth cookies stay on one host.
+OAUTH_CALLBACK_ORIGIN=http://localhost:5173
+
+# Enables the "Continue as dev user" button. Never enable in production.
+DEV_AUTH=true
+
+# GitHub OAuth app -> https://github.com/settings/developers
+# Callback URL: http://localhost:5173/api/auth/github/callback
+GITHUB_CLIENT_ID=
+GITHUB_CLIENT_SECRET=
+
+# Google OAuth client -> https://console.cloud.google.com/apis/credentials
+# Callback URLs:
+#   http://localhost:5173/api/auth/google/callback        (login)
+#   http://localhost:5173/api/integrations/google/callback (Calendar/Meet)
+# Enable the Google Calendar API and request the calendar.events scope.
+GOOGLE_CLIENT_ID=
+GOOGLE_CLIENT_SECRET=
+
+# Generate with: pnpm --filter @buddie/api vapid:generate
+VAPID_PUBLIC_KEY=
+VAPID_PRIVATE_KEY=
+VAPID_SUBJECT=mailto:hello@buddie.app
