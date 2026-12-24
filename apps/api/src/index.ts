@@ -1,0 +1,84 @@
+import { Hono } from 'hono'
+import auth from './routes/auth'
+import push from './routes/push'
+import ai from './routes/ai'
+import integrations from './routes/integrations'
+import { createSyncRoutes } from './routes/sync'
+import { getSessionUser } from './lib/session'
+import type { AppEnv } from './types'
+
+const app = new Hono<AppEnv>()
+
+// Minimal CORS: only the configured web origin is allowed.
+app.use('/api/*', async (c, next) => {
+  const origin = c.req.header('Origin')
+  const allowed = c.env.ALLOWED_ORIGIN
+  const allowOrigin = origin && (!allowed || origin === allowed) ? origin : undefined
+
+  if (allowOrigin) {
+    c.header('Access-Control-Allow-Origin', allowOrigin)
+    c.header('Access-Control-Allow-Credentials', 'true')
+    c.header('Vary', 'Origin')
+  }
+  c.header('Access-Control-Allow-Methods', 'GET, POST, DELETE, OPTIONS')
+  c.header('Access-Control-Allow-Headers', 'Content-Type')
+
+  if (c.req.method === 'OPTIONS') {
+    return c.body(null, 204)
+  }
+  await next()
+})
+
+// Resolve the signed-in user once per request.
+app.use('*', async (c, next) => {
+  c.set('user', await getSessionUser(c))
+  await next()
+})
+
+app.get('/', (c) =>
+  c.json({
+    service: 'buddie-api',
+    health: '/api/health',
+  }),
+)
+
+app.get('/api/health', (c) =>
+  c.json({
+    ok: true,
+    service: 'buddie-api',
+    time: new Date().toISOString(),
+  }),
+)
+
+app.post('/api/waitlist', async (c) => {
+  const body = await c.req.json<{ email?: unknown }>().catch(() => null)
+  const email = typeof body?.email === 'string' ? body.email.trim().toLowerCase() : ''
+
+  if (!email || email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    return c.json({ ok: false, error: 'Enter a valid email address.' }, 400)
+  }
+
+  await c.env.DB.prepare('INSERT OR IGNORE INTO waitlist (email) VALUES (?)').bind(email).run()
+
+  return c.json({ ok: true, email })
+})
+
+app.get('/api/geo', (c) => c.json({ country: c.req.raw.cf?.country ?? null }))
+
+app.route('/api/auth', auth)
+app.route('/api/push', push)
+app.route('/api/ai', ai)
+app.route('/api/integrations', integrations)
+app.route('/api/notes', createSyncRoutes('notes'))
+app.route('/api/tasks', createSyncRoutes('tasks'))
+app.route('/api/events', createSyncRoutes('events'))
+app.route('/api/inbox', createSyncRoutes('inbox'))
+
+app.notFound((c) => c.json({ ok: false, error: 'Not found' }, 404))
+
+app.onError((err, c) => {
+  console.error(err)
+  return c.json({ ok: false, error: 'Something went wrong.' }, 500)
+})
+
+export default app
