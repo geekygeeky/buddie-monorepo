@@ -1,0 +1,24 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "buddie-api",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-09-01",
+  "observability": {
+    "enabled": true
+  },
+  "ai": {
+    "binding": "AI"
+  },
+  "vars": {
+    "ALLOWED_ORIGIN": "http://localhost:5173",
+    "WEB_APP_URL": "http://localhost:5173",
+  },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "buddie",
+      "database_id": "304a5b77-89b3-4459-92f4-3f93881ed5a6",
+      "migrations_dir": "migrations"
+    }
+  ]
+}

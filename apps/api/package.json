@@ -1,0 +1,25 @@
+{
+  "name": "@buddie/api",
+  "private": true,
+  "version": "0.1.0",
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev",
+    "deploy": "wrangler deploy --config wrangler.prod.jsonc",
+    "typecheck": "tsc --noEmit",
+    "db:create": "wrangler d1 create buddie",
+    "vapid:generate": "node scripts/generate-vapid-keys.mjs",
+    "test:webpush": "node --experimental-strip-types scripts/test-webpush.mjs",
+    "db:migrate:local": "wrangler d1 migrations apply buddie --local",
+    "db:migrate:remote": "wrangler d1 migrations apply buddie --remote"
+  },
+  "dependencies": {
+    "hono": "^4.0.0",
+    "uuid": "^14.0.3"
+  },
+  "devDependencies": {
+    "@cloudflare/workers-types": "^4.20250101.0",
+    "typescript": "^5.9.0",
+    "wrangler": "^4.0.0"
+  }
+}
