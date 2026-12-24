@@ -1,0 +1,397 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: "Instrument Serif", ui-serif, Georgia, serif;
+
+  --color-paper: #faf9f5;
+  --color-cream: #f1efe8;
+  --color-ink: #191712;
+  --color-ink-soft: #26231c;
+  --color-muted: #6f6a5e;
+  --color-line: #e5e1d6;
+  --color-ember: #e4562b;
+  --color-ember-deep: #c9431c;
+  --color-ember-soft: #fbeae2;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
+}
+
+body {
+  background-color: var(--color-paper);
+  color: var(--color-ink);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  overscroll-behavior-y: none;
+  overflow-x: clip;
+}
+
+#root {
+  overflow-x: clip;
+}
+
+button,
+a,
+input,
+textarea,
+select,
+[role='button'] {
+  touch-action: manipulation;
+}
+
+.no-scrollbar {
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+::selection {
+  background-color: var(--color-ember);
+  color: var(--color-paper);
+}
+
+/* Soft ember glow used behind the hero */
+.glow {
+  background:
+    radial-gradient(560px circle at 78% 12%, rgb(228 86 43 / 0.12), transparent 62%),
+    radial-gradient(420px circle at 12% 0%, rgb(228 86 43 / 0.06), transparent 60%);
+}
+
+/* Dotted texture for dark panels */
+.dot-grid {
+  background-image: radial-gradient(rgb(250 249 245 / 0.09) 1px, transparent 1px);
+  background-size: 22px 22px;
+}
+
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-rise {
+  animation: rise 0.45s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+/* Opacity-only page transition: no transform, so fixed overlays (the note
+   editor) stay anchored to the viewport, not to this wrapper. */
+.animate-page {
+  animation: fade-in 0.25s ease-out;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.animate-fade-in {
+  animation: fade-in 0.2s ease-out both;
+}
+
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+@keyframes pop-in {
+  from {
+    opacity: 0;
+    transform: scale(0.97);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1);
+  }
+}
+
+@keyframes push-in {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}
+
+@keyframes ptr-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.ptr-spin {
+  animation: ptr-spin 0.8s linear infinite;
+}
+
+/* Native-feeling push transition for the mobile note editor */
+.animate-push {
+  animation: push-in 0.28s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+@media (min-width: 1024px) {
+  .animate-push {
+    animation: fade-in 0.18s ease-out both;
+  }
+}
+
+/* Rich note content (TipTap output) */
+.note-content {
+  font-size: 15px;
+  line-height: 1.75;
+  color: var(--color-ink);
+  overflow-wrap: anywhere;
+}
+.note-content:focus {
+  outline: none;
+}
+
+/* iOS zooms focused text fields below 16px. Keep the editor at 16px on
+   touch-sized screens, tighten it on desktop. */
+@media (max-width: 1023px) {
+  .note-content {
+    font-size: 16px;
+  }
+}
+.note-content > * + * {
+  margin-top: 0.45em;
+}
+.note-content p {
+  margin: 0.2em 0;
+}
+.note-content h1 {
+  font-size: 1.5rem;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.25;
+  margin: 0.6em 0 0.15em;
+}
+.note-content h2 {
+  font-size: 1.22rem;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  margin: 0.5em 0 0.1em;
+}
+.note-content h3 {
+  font-size: 1.05rem;
+  font-weight: 600;
+  margin: 0.4em 0 0.05em;
+}
+.note-content ul {
+  list-style: disc;
+  padding-left: 1.4rem;
+}
+.note-content ol {
+  list-style: decimal;
+  padding-left: 1.4rem;
+}
+.note-content li {
+  margin: 0.15em 0;
+}
+.note-content li > p {
+  margin: 0;
+}
+.note-content blockquote {
+  border-left: 3px solid var(--color-line);
+  padding-left: 0.9rem;
+  color: var(--color-muted);
+}
+.note-content code {
+  background: var(--color-cream);
+  border-radius: 4px;
+  padding: 1px 4px;
+  font-size: 0.9em;
+}
+.note-content pre {
+  background: var(--color-ink);
+  color: var(--color-paper);
+  border-radius: 10px;
+  padding: 12px 14px;
+  overflow-x: auto;
+}
+.note-content pre code {
+  background: none;
+  padding: 0;
+}
+.note-content hr {
+  border-color: var(--color-line);
+  margin: 1rem 0;
+}
+.note-content mark {
+  background: #f6e27a;
+  border-radius: 3px;
+  padding: 0 2px;
+}
+.note-content a {
+  color: var(--color-ember);
+  text-decoration: underline;
+}
+
+/* Task list */
+.note-content ul[data-type='taskList'] {
+  list-style: none;
+  padding-left: 0.2rem;
+}
+.note-content ul[data-type='taskList'] li {
+  display: flex;
+  gap: 0.55rem;
+  align-items: flex-start;
+}
+.note-content ul[data-type='taskList'] li > label {
+  margin-top: 0.4rem;
+}
+.note-content ul[data-type='taskList'] input {
+  accent-color: var(--color-ember);
+}
+.note-content ul[data-type='taskList'] li > div {
+  min-width: 0;
+  flex: 1;
+}
+
+/* Tables */
+.note-content table {
+  border-collapse: collapse;
+  width: 100%;
+  margin: 0.5rem 0;
+  table-layout: fixed;
+}
+.note-content th,
+.note-content td {
+  border: 1px solid var(--color-line);
+  padding: 6px 8px;
+  vertical-align: top;
+  min-width: 3rem;
+}
+.note-content th {
+  background: var(--color-cream);
+  font-weight: 600;
+  text-align: left;
+}
+
+/* Placeholder */
+.note-content .is-editor-empty:first-child::before {
+  content: attr(data-placeholder);
+  float: left;
+  height: 0;
+  pointer-events: none;
+  color: color-mix(in srgb, var(--color-muted) 55%, transparent);
+}
+
+/* Contenteditable note title (avoids the iOS form accessory bar) */
+.note-title:empty::before {
+  content: attr(data-placeholder);
+  pointer-events: none;
+  color: color-mix(in srgb, var(--color-muted) 45%, transparent);
+}
+
+/* Pointer cursors on interactive elements (Tailwind v4 preflight uses default) */
+a,
+button:not(:disabled),
+[role='button'],
+label,
+select,
+summary,
+input[type='checkbox'],
+input[type='radio'] {
+  cursor: pointer;
+}
+
+button:disabled {
+  cursor: not-allowed;
+}
+
+/* Apple-style round checkboxes for rich task lists */
+.note-content ul[data-type='taskList'] input[type='checkbox'] {
+  appearance: none;
+  -webkit-appearance: none;
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  border: 1.5px solid var(--color-line);
+  border-radius: 9999px;
+  background-color: #fff;
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+
+.note-content ul[data-type='taskList'] input[type='checkbox']:checked {
+  border-color: var(--color-ember);
+  background-color: var(--color-ember);
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23faf9f5' stroke-width='3.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m5 12 4.5 4.5L19 7'/%3E%3C/svg%3E");
+  background-size: 10px;
+  background-position: center;
+  background-repeat: no-repeat;
+}
+
+/* Bottom sheet on mobile, modal on desktop */
+.sheet-anim {
+  animation: sheet-up 0.34s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+@media (min-width: 768px) {
+  .sheet-anim {
+    animation: pop-in 0.22s ease-out both;
+  }
+}
+
+@keyframes tools-in {
+  from {
+    opacity: 0;
+    transform: scaleX(0.55);
+  }
+  to {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+}
+
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.toast-in {
+  animation: toast-in 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+.animate-tools {
+  animation: tools-in 0.22s cubic-bezier(0.32, 0.72, 0, 1) both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-rise,
+  .animate-fade-in,
+  .animate-tools,
+  .toast-in,
+  .sheet-anim,
+  .ptr-spin {
+    animation: none;
+  }
+}
