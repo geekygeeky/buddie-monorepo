@@ -97,7 +97,7 @@ export default function AppLayout() {
       {/* Desktop sidebar */}
       <aside
         className={`fixed inset-y-0 left-0 z-40 hidden flex-col border-r border-line bg-white/60 py-5 transition-[width,padding] duration-300 lg:flex ${
-          sidebarCollapsed ? 'w-[76px] px-3' : 'w-[248px] px-4'
+          sidebarCollapsed ? 'w-19 px-3' : 'w-62 px-4'
         }`}
       >
         <div className={`flex items-center ${sidebarCollapsed ? 'justify-center' : 'justify-between px-2'}`}>
@@ -197,7 +197,7 @@ export default function AppLayout() {
         </div>
       </aside>
 
-      <main className={`transition-[padding] duration-300 ${sidebarCollapsed ? 'lg:pl-[76px]' : 'lg:pl-[248px]'}`}>
+      <main className={`transition-[padding] duration-300 ${sidebarCollapsed ? 'lg:pl-19' : 'lg:pl-62'}`}>
         <div className="mx-auto w-full max-w-4xl px-4 pb-28 pt-5 md:px-8 md:pt-8 lg:pb-16">
           <PullToRefresh onRefresh={handleRefresh}>
             <div key={`${location.pathname}-${refreshKey}`} className="animate-page">

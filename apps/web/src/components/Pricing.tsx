@@ -86,7 +86,7 @@ export default function Pricing() {
     <section id="pricing" className="mx-auto max-w-6xl scroll-mt-20 px-5 py-20 md:px-8 md:py-28">
       <div className="mx-auto max-w-2xl text-center">
         <p className="text-[12px] font-semibold uppercase tracking-[0.18em] text-ember">Pricing</p>
-        <h2 className="mt-4 text-3xl font-semibold leading-[1.1] tracking-[-0.025em] sm:text-4xl">
+        <h2 className="mt-4 text-3xl font-semibold leading-[1.1] tracking-tight sm:text-4xl">
           Start free. Upgrade when it earns it.
         </h2>
         <p className="mt-4 text-muted">Sensible AI limits, even on Pro. No surprise usage charges.</p>
@@ -113,7 +113,7 @@ export default function Pricing() {
             key={plan.name}
             className={`relative flex flex-col rounded-[22px] border p-7 ${
               plan.featured
-                ? 'border-transparent bg-ink text-paper shadow-[0_28px_60px_-28px_rgb(25_23_18_/_0.55)]'
+                ? 'border-transparent bg-ink text-paper shadow-[0_28px_60px_-28px_rgb(25_23_18/0.55)]'
                 : 'border-line bg-white'
             }`}
           >

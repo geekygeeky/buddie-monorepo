@@ -66,7 +66,7 @@ export function ToastProvider() {
   if (typeof document === 'undefined') return null
 
   return createPortal(
-    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-[80] flex flex-col items-center gap-2 px-4 pb-[max(env(safe-area-inset-bottom),92px)] lg:items-end lg:pb-6 lg:pr-6">
+    <div className="pointer-events-none fixed inset-x-0 bottom-0 z-80 flex flex-col items-center gap-2 px-4 pb-[max(env(safe-area-inset-bottom),92px)] lg:items-end lg:pb-6 lg:pr-6">
       {items.map((item) => {
         const variant = item.variant ?? 'default'
         const style = variantStyles[variant]
@@ -74,7 +74,7 @@ export function ToastProvider() {
           <div
             key={item.id}
             role="status"
-            className="toast-in pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl border border-line bg-white/95 px-4 py-3 shadow-[0_16px_40px_-20px_rgb(25_23_18_/_0.5)] backdrop-blur-md"
+            className="toast-in pointer-events-auto flex w-full max-w-sm items-start gap-3 rounded-2xl border border-line bg-white/95 px-4 py-3 shadow-[0_16px_40px_-20px_rgb(25_23_18/0.5)] backdrop-blur-md"
           >
             <span className={`mt-0.5 grid size-6 shrink-0 place-items-center rounded-full ${style.className}`}>
               <Icon name={style.icon} className="size-3.5" />
