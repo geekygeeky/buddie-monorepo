@@ -1,0 +1,19 @@
+{
+  "name": "buddie",
+  "private": true,
+  "packageManager": "pnpm@12.26.0",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "dev": "pnpm -r --parallel dev",
+    "dev:web": "pnpm --filter @buddie/web dev",
+    "dev:api": "pnpm --filter @buddie/api dev",
+    "build": "pnpm --filter @buddie/web build",
+    "typecheck": "pnpm -r typecheck",
+    "deploy:web": "pnpm --filter @buddie/web deploy",
+    "deploy:api": "pnpm --filter @buddie/api deploy",
+    "db:migrate:local": "pnpm --filter @buddie/api db:migrate:local",
+    "db:migrate:remote": "pnpm --filter @buddie/api db:migrate:remote"
+  }
+}
