@@ -73,6 +73,7 @@ app.route('/api/notes', createSyncRoutes('notes'))
 app.route('/api/tasks', createSyncRoutes('tasks'))
 app.route('/api/events', createSyncRoutes('events'))
 app.route('/api/inbox', createSyncRoutes('inbox'))
+app.route('/api/people', createSyncRoutes('people'))
 
 app.notFound((c) => c.json({ ok: false, error: 'Not found' }, 404))
 
@@ -82,3 +83,4 @@ app.onError((err, c) => {
 })
 
 export default app
+
