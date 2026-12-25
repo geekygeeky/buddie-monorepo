@@ -80,6 +80,24 @@ const resources = {
     ],
     decode: (row) => row,
   },
+  people: {
+    table: 'people',
+    select: 'id, name, email, phone, company, notes, last_contact AS lastContact, next_follow_up AS nextFollowUp, birthday, timezone, waiting_on AS waitingOn, updated_at AS updatedAt',
+    columns: ['name', 'email', 'phone', 'company', 'notes', 'last_contact', 'next_follow_up', 'birthday', 'timezone', 'waiting_on'],
+    encode: (input) => [
+      text(input.name),
+      optionalText(input.email),
+      optionalText(input.phone),
+      optionalText(input.company),
+      optionalText(input.notes),
+      optionalText(input.lastContact),
+      optionalText(input.nextFollowUp),
+      optionalText(input.birthday),
+      optionalText(input.timezone),
+      input.waitingOn ? 1 : 0,
+    ],
+    decode: (row) => ({ ...row, waitingOn: Boolean(row.waitingOn) }),
+  },
 } satisfies Record<string, ResourceConfig>
 
 export type ResourceName = keyof typeof resources
@@ -165,3 +183,4 @@ export function createSyncRoutes(name: ResourceName): Hono<AppEnv> {
 
   return app
 }
+
