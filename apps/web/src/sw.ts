@@ -1,6 +1,6 @@
 /// <reference lib="webworker" />
 import { clientsClaim } from 'workbox-core'
-import { precacheAndRoute, type PrecacheEntry } from 'workbox-precaching'
+import { cleanupOutdatedCaches, matchPrecache, precacheAndRoute, type PrecacheEntry } from 'workbox-precaching'
 
 declare let self: ServiceWorkerGlobalScope & {
   __WB_MANIFEST: (PrecacheEntry | string)[]
@@ -8,7 +8,29 @@ declare let self: ServiceWorkerGlobalScope & {
 
 self.skipWaiting()
 clientsClaim()
+cleanupOutdatedCaches()
 precacheAndRoute(self.__WB_MANIFEST)
+
+// SPA navigation fallback: serve the cached app shell when offline.
+// Never intercept API requests or non-navigation requests.
+self.addEventListener('fetch', (event) => {
+  const req = event.request
+  if (req.mode !== 'navigate') return
+  const url = new URL(req.url)
+  if (url.pathname.startsWith('/api')) return
+
+  event.respondWith(
+    (async () => {
+      try {
+        return await fetch(req)
+      } catch {
+        const cached = await matchPrecache('/index.html')
+        if (cached) return cached
+        return new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain' } })
+      }
+    })(),
+  )
+})
 
 type PushPayload = {
   title?: string
