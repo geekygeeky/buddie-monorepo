@@ -28,16 +28,58 @@ function writeCache<T>(key: string, items: T[]) {
   }
 }
 
+function readStringSet(key: string): string[] {
+  try {
+    const raw = localStorage.getItem(key)
+    if (!raw) return []
+    const parsed: unknown = JSON.parse(raw)
+    return Array.isArray(parsed) ? parsed.filter((v): v is string => typeof v === 'string') : []
+  } catch {
+    return []
+  }
+}
+
+function writeStringSet(key: string, ids: string[]) {
+  try {
+    if (ids.length === 0) localStorage.removeItem(key)
+    else localStorage.setItem(key, JSON.stringify(ids))
+  } catch {
+    // storage unavailable
+  }
+}
+
+function addToSet(key: string, id: string) {
+  const ids = readStringSet(key)
+  if (!ids.includes(id)) {
+    ids.push(id)
+    writeStringSet(key, ids)
+  }
+}
+
+function removeFromSet(key: string, id: string) {
+  const ids = readStringSet(key)
+  if (ids.includes(id)) writeStringSet(key, ids.filter((v) => v !== id))
+}
+
 /**
  * D1-backed collection with a localStorage cache. `resource` maps to the
  * worker routes: /api/<resource>. Optimistic writes are pushed in the
  * background; edits are debounced per item.
  */
 export function useSyncedCollection<T extends SyncedItem>(resource: string, cacheKey: string) {
-  const [items, setItems] = useState<T[]>(() => readCache<T>(cacheKey))
+  const tombstonesKey = `${cacheKey}.deleted`
+  const pendingCreatesKey = `${cacheKey}.pendingCreates`
+  const knownKey = `${cacheKey}.known`
+  const [items, setItems] = useState<T[]>(() => {
+    const cached = readCache<T>(cacheKey)
+    const deleted = new Set(readStringSet(tombstonesKey))
+    return deleted.size > 0 ? cached.filter((item) => !deleted.has(item.id)) : cached
+  })
   const [ready, setReady] = useState(false)
   const pending = useRef(new Map<string, { timer: ReturnType<typeof setTimeout>; item: T }>())
   const dirty = useRef(false)
+  const itemsRef = useRef(items)
+  itemsRef.current = items
 
   useEffect(() => {
     writeCache(cacheKey, items)
@@ -46,45 +88,115 @@ export function useSyncedCollection<T extends SyncedItem>(resource: string, cach
   useEffect(() => {
     let cancelled = false
 
-    api<{ items: T[] }>(`/api/${resource}`)
-      .then(async ({ items: server }) => {
-        if (cancelled) return
-        // The user already changed something while we were fetching.
-        if (dirty.current) {
-          setReady(true)
-          return
+    async function sync() {
+      // Flush pending deletes first so they don't get resurrected by the merge.
+      const tombstones = readStringSet(tombstonesKey)
+      if (tombstones.length > 0) {
+        const remaining: string[] = []
+        for (const id of tombstones) {
+          try {
+            await api(`/api/${resource}/${id}`, { method: 'DELETE' })
+          } catch (error) {
+            // 404 means it's already gone on the server - tombstone can be cleared.
+            if (!(error instanceof ApiError && error.status === 404)) {
+              remaining.push(id)
+            }
+          }
         }
+        if (!cancelled) writeStringSet(tombstonesKey, remaining)
+      }
 
-        const local = readCache<T>(cacheKey)
-        const serverById = new Map(server.map((item) => [item.id, item]))
-        const merged = new Map(serverById)
+      const { items: server } = await api<{ items: T[] }>(`/api/${resource}`)
+      if (cancelled) return
 
-        for (const item of local) {
-          const existing = merged.get(item.id)
-          if (!existing || (item.updatedAt ?? '') > (existing.updatedAt ?? '')) merged.set(item.id, item)
+      const deleted = new Set(readStringSet(tombstonesKey))
+      const pendingCreates = new Set(readStringSet(pendingCreatesKey))
+      const hadKnown = localStorage.getItem(knownKey) !== null
+      const known = new Set(readStringSet(knownKey))
+      // Migration: if we've never tracked known IDs, seed from current local cache so
+      // pre-existing items aren't treated as "new unseen" and resurrected after remote delete.
+      if (!hadKnown) {
+        for (const item of readCache<T>(cacheKey)) known.add(item.id)
+      }
+      // Mark everything currently on server as known-synced.
+      for (const item of server) known.add(item.id)
+      writeStringSet(knownKey, [...known])
+
+      const local = readCache<T>(cacheKey).filter((item) => !deleted.has(item.id))
+      const serverFiltered = server.filter((item) => !deleted.has(item.id))
+      const serverById = new Map(serverFiltered.map((item) => [item.id, item]))
+      const merged = new Map(serverById)
+
+      for (const item of local) {
+        const existing = merged.get(item.id)
+        if (!existing) {
+          // Only keep local-only items that were created locally and not yet synced.
+          // Items missing from server but previously known were deleted on another device.
+          if (pendingCreates.has(item.id)) merged.set(item.id, item)
+        } else if ((item.updatedAt ?? '') > (existing.updatedAt ?? '')) {
+          merged.set(item.id, item)
         }
-        setItems([...merged.values()])
+      }
+      const mergedItems = [...merged.values()]
+      // If user made local changes while we were fetching, don't clobber them;
+      // just finish flushing pending creates/deletes below.
+      if (!dirty.current) {
+        setItems(mergedItems)
+        // Write immediately so a quick refresh doesn't see stale cache.
+        writeCache(cacheKey, mergedItems)
+      }
 
-        // Heal anything the server has never seen (first sync, offline captures)
-        // and push local versions that are newer.
-        for (const item of local) {
-          const onServer = serverById.get(item.id)
-          if (!onServer) {
-            void api(`/api/${resource}`, { method: 'POST', body: JSON.stringify(item) }).catch(() => undefined)
-          } else if ((item.updatedAt ?? '') > (onServer.updatedAt ?? '')) {
+      // Push local-only items that were created offline, and push newer local edits.
+      for (const item of local) {
+        const onServer = serverById.get(item.id)
+        if (!onServer) {
+          // Only pending local creates are uploaded when missing from server.
+          // Anything else missing from server was deleted remotely (or is stale) and must not be resurrected.
+          if (pendingCreates.has(item.id)) {
+            void api(`/api/${resource}`, { method: 'POST', body: JSON.stringify(item) })
+              .then(() => {
+                removeFromSet(pendingCreatesKey, item.id)
+                addToSet(knownKey, item.id)
+              })
+              .catch(() => undefined)
+          }
+        } else {
+          // Confirmed on server - no longer a pending create.
+          if (pendingCreates.has(item.id)) removeFromSet(pendingCreatesKey, item.id)
+          addToSet(knownKey, item.id)
+          if ((item.updatedAt ?? '') > (onServer.updatedAt ?? '')) {
             queueSave(item)
           }
         }
+      }
 
-        setReady(true)
+      if (!cancelled) setReady(true)
+    }
+
+    function runSync() {
+      void sync().catch(() => {
+        // Offline or failed: still hide any tombstoned items from local cache.
+        const deleted = new Set(readStringSet(tombstonesKey))
+        if (deleted.size > 0) {
+          setItems((prev) => {
+            const next = prev.filter((item) => !deleted.has(item.id))
+            if (next.length !== prev.length) writeCache(cacheKey, next)
+            return next.length !== prev.length ? next : prev
+          })
+        }
+        if (!cancelled) setReady(true)
       })
-      .catch(() => setReady(true))
+    }
 
+    runSync()
+    // When connection returns, flush pending deletes/creates and reconcile.
+    window.addEventListener('online', runSync)
     return () => {
       cancelled = true
+      window.removeEventListener('online', runSync)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [resource, cacheKey])
+  }, [resource, cacheKey, tombstonesKey, pendingCreatesKey, knownKey])
 
   // Send anything still debounced when the page unmounts.
   useEffect(() => {
@@ -105,8 +217,11 @@ export function useSyncedCollection<T extends SyncedItem>(resource: string, cach
   function reportIfUnexpected(error: unknown) {
     // Signed out: the auth guard handles it.
     if (error instanceof ApiError && error.status === 401) return
+    // Offline/network errors: changes are cached locally and will sync later.
+    if (typeof navigator !== 'undefined' && !navigator.onLine) return
+    if (error instanceof TypeError) return
     toast({
-      title: 'Couldn’t sync',
+      title: "Couldn't sync",
       description: 'Your changes are saved on this device and will retry.',
       variant: 'error',
     })
@@ -120,6 +235,8 @@ export function useSyncedCollection<T extends SyncedItem>(resource: string, cach
       if (error instanceof ApiError && error.status === 404) {
         try {
           await api(`/api/${resource}`, { method: 'POST', body: JSON.stringify(item) })
+          removeFromSet(pendingCreatesKey, item.id)
+          addToSet(knownKey, item.id)
         } catch (retryError) {
           reportIfUnexpected(retryError)
         }
@@ -143,16 +260,30 @@ export function useSyncedCollection<T extends SyncedItem>(resource: string, cach
 
   function create(item: T) {
     dirty.current = true
-    setItems((prev) => [item, ...prev])
-    void api(`/api/${resource}`, { method: 'POST', body: JSON.stringify(item) }).catch(reportIfUnexpected)
+    addToSet(pendingCreatesKey, item.id)
+    setItems((prev) => {
+      const next = [item, ...prev]
+      writeCache(cacheKey, next)
+      return next
+    })
+    void api(`/api/${resource}`, { method: 'POST', body: JSON.stringify(item) })
+      .then(() => {
+        removeFromSet(pendingCreatesKey, item.id)
+        addToSet(knownKey, item.id)
+      })
+      .catch(reportIfUnexpected)
   }
 
   function update(id: string, patch: Partial<T>) {
-    const current = items.find((item) => item.id === id)
+    const current = itemsRef.current.find((item) => item.id === id)
     if (!current) return
     dirty.current = true
     const next = { ...current, ...patch, updatedAt: new Date().toISOString() } as T
-    setItems((prev) => prev.map((item) => (item.id === id ? next : item)))
+    setItems((prev) => {
+      const out = prev.map((item) => (item.id === id ? next : item))
+      writeCache(cacheKey, out)
+      return out
+    })
     queueSave(next)
   }
 
@@ -163,8 +294,31 @@ export function useSyncedCollection<T extends SyncedItem>(resource: string, cach
       clearTimeout(existing.timer)
       pending.current.delete(id)
     }
-    setItems((prev) => prev.filter((item) => item.id !== id))
-    void api(`/api/${resource}/${id}`, { method: 'DELETE' }).catch(reportIfUnexpected)
+
+    // Record tombstone before the network call so a refresh/offline doesn't resurrect the item.
+    addToSet(tombstonesKey, id)
+    removeFromSet(pendingCreatesKey, id)
+
+    setItems((prev) => {
+      const out = prev.filter((item) => item.id !== id)
+      // Write immediately so a quick refresh doesn't resurrect from stale cache.
+      writeCache(cacheKey, out)
+      return out
+    })
+    void api(`/api/${resource}/${id}`, { method: 'DELETE' })
+      .then(() => {
+        removeFromSet(tombstonesKey, id)
+        removeFromSet(knownKey, id)
+      })
+      .catch((error) => {
+        // Already gone on the server - clear the tombstone.
+        if (error instanceof ApiError && error.status === 404) {
+          removeFromSet(tombstonesKey, id)
+          removeFromSet(knownKey, id)
+          return
+        }
+        reportIfUnexpected(error)
+      })
   }
 
   return { items, ready, create, update, remove }
