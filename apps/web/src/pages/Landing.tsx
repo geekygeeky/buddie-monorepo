@@ -1,5 +1,6 @@
 import Nav from '../components/Nav'
 import Hero from '../components/Hero'
+import FeatureHub from '../components/FeatureHub'
 import InboxDemo from '../components/InboxDemo'
 import Modules from '../components/Modules'
 import Pricing from '../components/Pricing'
@@ -9,9 +10,7 @@ import Icon from '../components/Icon'
 function CtaBand() {
   return (
     <section className="mx-auto max-w-6xl px-5 pb-20 md:px-8 md:pb-28">
-      <div className="dot-grid relative overflow-hidden rounded-[26px] bg-ink px-6 py-14 text-center text-paper sm:px-12 sm:py-16">
-        <div className="pointer-events-none absolute -left-20 -top-24 size-72 rounded-full bg-ember/20 blur-3xl" />
-        <div className="pointer-events-none absolute -bottom-28 -right-16 size-72 rounded-full bg-ember/15 blur-3xl" />
+      <div className="surface-dark dot-grid relative overflow-hidden rounded-[26px] bg-ink px-6 py-14 text-center text-paper sm:px-12 sm:py-16">
 
         <h2 className="relative mx-auto max-w-xl text-3xl font-semibold leading-[1.12] tracking-tight sm:text-4xl">
           Your next important thing is already in your{' '}
@@ -46,6 +45,7 @@ export default function Landing() {
       <Nav />
       <main>
         <Hero />
+        <FeatureHub />
         <InboxDemo />
         <Modules />
         <Pricing />

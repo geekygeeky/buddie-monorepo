@@ -72,7 +72,7 @@ export default function Login() {
   return (
     <div className="grid min-h-dvh lg:grid-cols-2">
       {/* Brand panel */}
-      <aside className="dot-grid relative hidden flex-col justify-between overflow-hidden bg-ink p-10 text-paper lg:flex">
+      <aside className="surface-dark dot-grid relative hidden flex-col justify-between overflow-hidden bg-ink p-10 text-paper lg:flex">
         <div className="pointer-events-none absolute -left-24 top-1/3 size-80 rounded-full bg-ember/20 blur-3xl" />
         <Link to="/" className="relative flex items-center gap-2.5">
           <BrandMark size={36} />

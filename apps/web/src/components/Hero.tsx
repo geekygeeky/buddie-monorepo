@@ -80,7 +80,7 @@ function MyDayCard() {
 
 export default function Hero() {
   return (
-    <section id="top" className="glow relative overflow-hidden">
+    <section id="top" className="relative overflow-hidden">
       <div className="mx-auto grid max-w-6xl items-center gap-14 px-5 pb-20 pt-14 md:grid-cols-[1.05fr_0.95fr] md:gap-10 md:px-8 md:pb-28 md:pt-20">
         <div>
           <span className="inline-flex items-center gap-2 rounded-full border border-line bg-white/70 px-3 py-1 text-[12px] font-medium text-muted backdrop-blur">
