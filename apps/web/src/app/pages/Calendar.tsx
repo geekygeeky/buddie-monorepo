@@ -4,22 +4,43 @@ import Icon from '../../components/Icon'
 import Sheet from '../../components/Sheet'
 import { toast } from '../../components/Toast'
 import { api } from '../../lib/api'
-import { isoDate, type CalendarEvent } from '../../lib/data'
+import {
+  eventDateTime,
+  formatReminder,
+  fromDateTimeLocal,
+  isoDate,
+  minReminderLocal,
+  reminderTooSoon,
+  toDateTimeLocal,
+  type CalendarEvent,
+} from '../../lib/data'
 import { uid } from '../../lib/storage'
 import { useSyncedCollection } from '../../lib/useSync'
+import { useVanish } from '../../lib/useVanish'
 import { EmptyState, PageHeader } from '../ui'
 
-function weekDays(): Date[] {
+function weekDays(anchorIso: string): Date[] {
+  const anchor = new Date(`${anchorIso}T00:00:00`)
+  const today = new Date()
+  today.setHours(0, 0, 0, 0)
+  const windowEnd = new Date(today)
+  windowEnd.setDate(windowEnd.getDate() + 6)
+
+  // Keep the familiar "today onward" window, but jump when the selected date
+  // falls outside it so the picked day is always visible.
+  let start = new Date(today)
+  if (Number.isNaN(anchor.getTime()) || anchor < start || anchor > windowEnd) {
+    start = Number.isNaN(anchor.getTime()) ? new Date(today) : anchor
+  }
+
   const days: Date[] = []
   for (let i = 0; i < 7; i++) {
-    const day = new Date()
-    day.setDate(day.getDate() + i)
+    const day = new Date(start)
+    day.setDate(start.getDate() + i)
     days.push(day)
   }
   return days
 }
-
-const days = weekDays()
 
 type GoogleStatus = { configured: boolean; connected: boolean }
 
@@ -31,8 +52,10 @@ export default function CalendarPage() {
   const [selectedDate, setSelectedDate] = useState(isoDate(new Date()))
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [deleteTarget, setDeleteTarget] = useState<CalendarEvent | null>(null)
+  const { isVanishing, vanish } = useVanish(remove)
   const [google, setGoogle] = useState<GoogleStatus | null>(null)
   const [googleBusy, setGoogleBusy] = useState(false)
+  const [reminderError, setReminderError] = useState<string | null>(null)
   const [searchParams, setSearchParams] = useSearchParams()
 
   const selected = events.find((event) => event.id === selectedId) ?? null
@@ -41,6 +64,8 @@ export default function CalendarPage() {
     .sort((a, b) => a.time.localeCompare(b.time))
 
   const selectedDateObj = new Date(`${selectedDate}T00:00:00`)
+  const days = weekDays(selectedDate)
+  const todayIso = isoDate(new Date())
 
   useEffect(() => {
     let cancelled = false
@@ -71,6 +96,22 @@ export default function CalendarPage() {
     if (selected) setSelectedDate(selected.date)
   }, [selected])
 
+  // Deep link from reminder notifications: /app/calendar?event=<id>
+  const deepLinkEventId = searchParams.get('event')
+  useEffect(() => {
+    if (!deepLinkEventId) return
+    if (!events.some((event) => event.id === deepLinkEventId)) return
+    setSelectedId(deepLinkEventId)
+    setSearchParams(
+      (prev) => {
+        const next = new URLSearchParams(prev)
+        next.delete('event')
+        return next
+      },
+      { replace: true },
+    )
+  }, [deepLinkEventId, events, setSearchParams])
+
   function addEvent() {
     const event: CalendarEvent = {
       id: uid(),
@@ -78,6 +119,8 @@ export default function CalendarPage() {
       date: selectedDate,
       time: '09:00',
       duration: '30 min',
+      remindAt: null,
+      remindedAt: null,
     }
     create(event)
     setSelectedId(event.id)
@@ -123,12 +166,43 @@ export default function CalendarPage() {
             type="button"
             onClick={addEvent}
             aria-label="New event"
+            data-tour="calendar-new"
             className="grid size-9 place-items-center rounded-full bg-ink text-paper transition-transform active:scale-95"
           >
             <Icon name="plus" className="size-4.5" />
           </button>
         }
       />
+
+      <div className="mb-4 flex flex-wrap items-center gap-2">
+        <label className="flex min-w-0 items-center gap-2 rounded-full border border-line bg-white px-3 py-2">
+          <Icon name="calendar" className="size-4 shrink-0 text-muted" />
+          <span className="sr-only">Go to date</span>
+          <input
+            type="date"
+            value={selectedDate}
+            onChange={(event) => {
+              const value = event.target.value
+              if (value) setSelectedDate(value)
+            }}
+            className="min-w-0 bg-transparent text-[13px] text-ink outline-none"
+          />
+        </label>
+        {selectedDate !== todayIso && (
+          <button
+            type="button"
+            onClick={() => setSelectedDate(todayIso)}
+            className="rounded-full border border-line bg-white px-3 py-2 text-[12px] font-medium text-muted hover:text-ink"
+          >
+            Today
+          </button>
+        )}
+        <span className="text-[11.5px] text-muted">
+          {dayEvents.length === 0
+            ? 'No events this day'
+            : `${dayEvents.length} event${dayEvents.length === 1 ? '' : 's'} this day`}
+        </span>
+      </div>
 
       <div className="grid grid-cols-7 gap-1.5">
         {days.map((day) => {
@@ -162,7 +236,17 @@ export default function CalendarPage() {
             <EmptyState
               icon="calendar"
               title="Nothing scheduled"
-              body="A clear day. Tap + to add an event."
+              body="A clear day. Pick another date or add an event for this day."
+              action={
+                <button
+                  type="button"
+                  onClick={addEvent}
+                  className="inline-flex items-center gap-1.5 rounded-full bg-ink px-4 py-2 text-[12.5px] font-semibold text-paper active:scale-95"
+                >
+                  <Icon name="plus" className="size-3.5" />
+                  Add event
+                </button>
+              }
             />
           </div>
         ) : (
@@ -174,7 +258,7 @@ export default function CalendarPage() {
                 onClick={() => setSelectedId(event.id)}
                 className={`flex w-full gap-4 px-4 py-3.5 text-left transition-colors hover:bg-paper ${
                   index > 0 ? 'border-t border-line/70' : ''
-                }`}
+                } item-enter ${isVanishing(event.id) ? 'vanish-away' : ''}`}
               >
                 <div className="w-12 shrink-0 pt-0.5 text-[12.5px] font-semibold tabular-nums">{event.time}</div>
                 <div className="relative min-w-0 flex-1 border-l border-line pl-4">
@@ -187,6 +271,7 @@ export default function CalendarPage() {
                     </span>
                     {event.note && <Icon name="note" className="size-3" />}
                     {event.link && <Icon name="link" className="size-3" />}
+                    {event.remindAt && <Icon name="bell" className="size-3" />}
                   </p>
                 </div>
                 <Icon name="chevron" className="mt-1 size-4 shrink-0 text-muted/40" />
@@ -208,7 +293,7 @@ export default function CalendarPage() {
               : 'Connect to create events with Meet links.'}
           </p>
         </div>
-        <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10.5px] font-medium ${google?.connected ? 'bg-[#e6f1e9] text-[#3f7351]' : 'bg-cream text-muted'}`}>
+        <span className={`shrink-0 rounded-full px-2.5 py-1 text-[10.5px] font-medium ${google?.connected ? 'bg-moss-soft text-moss' : 'bg-cream text-muted'}`}>
           {google?.connected ? 'On' : google?.configured ? 'Off' : 'Setup'}
         </span>
       </div>
@@ -237,6 +322,80 @@ export default function CalendarPage() {
                 <span className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted">Time</span>
                 <input type="time" value={selected.time} onChange={(event) => patchSelected({ time: event.target.value })} className={fieldClass} />
               </label>
+            </div>
+
+            <div className="flex flex-col gap-1.5">
+              <span
+                id="event-reminder-label"
+                className="text-[11px] font-semibold uppercase tracking-[0.12em] text-muted"
+              >
+                Remind me
+              </span>
+              {/* Not a <label>: tapping the clear button inside a label would
+                  re-activate the date input and reopen the picker on iOS. */}
+              <div className="flex items-center gap-2">
+                <input
+                  type="datetime-local"
+                  aria-labelledby="event-reminder-label"
+                  min={minReminderLocal()}
+                  value={toDateTimeLocal(selected.remindAt)}
+                  onChange={(event) => {
+                    const remindAt = fromDateTimeLocal(event.target.value)
+                    if (reminderTooSoon(remindAt)) {
+                      setReminderError('Pick a time at least 10 minutes from now.')
+                      return
+                    }
+                    setReminderError(null)
+                    patchSelected({ remindAt, remindedAt: null })
+                  }}
+                  className={`${fieldClass} min-w-0 flex-1`}
+                />
+                {!selected.remindAt && eventDateTime(selected.date, selected.time) && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const start = eventDateTime(selected.date, selected.time)
+                      if (!start) return
+                      const remindAt = new Date(start.getTime() - 10 * 60 * 1000).toISOString()
+                      if (reminderTooSoon(remindAt)) {
+                        setReminderError('The event is too soon for a 10-minute reminder.')
+                        return
+                      }
+                      setReminderError(null)
+                      patchSelected({ remindAt, remindedAt: null })
+                    }}
+                    className="shrink-0 rounded-xl border border-line bg-white px-3 py-2.5 text-[12px] font-medium text-muted hover:text-ink active:scale-95"
+                  >
+                    10 min before
+                  </button>
+                )}
+                {selected.remindAt && (
+                  <button
+                    type="button"
+                    onClick={(event) => {
+                      event.preventDefault()
+                      event.stopPropagation()
+                      setReminderError(null)
+                      patchSelected({ remindAt: null, remindedAt: null })
+                    }}
+                    aria-label="Clear reminder"
+                    className="grid size-10 shrink-0 place-items-center rounded-xl border border-line bg-white text-muted hover:text-ink active:scale-95"
+                  >
+                    <Icon name="trash" className="size-4" />
+                  </button>
+                )}
+              </div>
+              {reminderError ? (
+                <span className="text-[11px] font-medium text-ember-deep">{reminderError}</span>
+              ) : selected.remindAt ? (
+                <span className="text-[11px] text-muted">
+                  {selected.remindedAt
+                    ? 'Reminder already sent.'
+                    : `Push notification ${formatReminder(selected.remindAt)} (needs notifications enabled in Settings).`}
+                </span>
+              ) : (
+                <span className="text-[11px] text-muted">At least 10 minutes from now.</span>
+              )}
             </div>
 
             <div className="grid grid-cols-2 gap-3">
@@ -351,9 +510,9 @@ export default function CalendarPage() {
               <button
                 type="button"
                 onClick={() => {
-                  remove(deleteTarget.id)
                   if (selectedId === deleteTarget.id) setSelectedId(null)
                   setDeleteTarget(null)
+                  vanish(deleteTarget.id)
                 }}
                 className="rounded-full bg-ember px-4 py-3 text-[13.5px] font-semibold text-paper active:scale-[0.99]"
               >

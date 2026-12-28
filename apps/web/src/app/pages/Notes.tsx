@@ -23,6 +23,7 @@ import { bodyToHtml, stripHtml } from '../../lib/noteText'
 import { uid } from '../../lib/storage'
 import { useMediaQuery } from '../../lib/useMediaQuery'
 import { useSyncedCollection } from '../../lib/useSync'
+import { useVanish } from '../../lib/useVanish'
 
 const DAY = 86_400_000
 
@@ -84,12 +85,13 @@ function HighlightText({ text, query }: { text: string; query: string }): ReactN
 type NoteRowProps = {
   note: Note
   active: boolean
+  vanishing: boolean
   query: string
   onSelect: () => void
   onDelete: () => void
 }
 
-function NoteRow({ note, active, query, onSelect, onDelete }: NoteRowProps) {
+function NoteRow({ note, active, vanishing, query, onSelect, onDelete }: NoteRowProps) {
   const [offset, setOffset] = useState(0)
   const [dragging, setDragging] = useState(false)
   const drag = useRef<{ x: number; y: number; base: number; horizontal: boolean | null } | null>(null)
@@ -129,11 +131,11 @@ function NoteRow({ note, active, query, onSelect, onDelete }: NoteRowProps) {
   }
 
   return (
-    <div className="relative overflow-hidden border-b border-line/60 last:border-b-0">
+    <div className={`item-enter relative overflow-hidden border-b border-line/60 last:border-b-0 ${vanishing ? 'vanish-away' : ''}`}>
       <button
         type="button"
         onClick={onDelete}
-        className="absolute inset-y-0 right-0 flex w-22 flex-col items-center justify-center gap-1 bg-ember text-[10.5px] font-semibold text-paper"
+        className={`absolute inset-y-0 right-0 flex w-22 flex-col items-center justify-center gap-1 bg-ember text-[10.5px] font-semibold text-paper ${vanishing ? 'invisible' : ''}`}
       >
         <Icon name="trash" className="size-4" />
         Delete
@@ -833,6 +835,7 @@ export default function Notes() {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [menuOpen, setMenuOpen] = useState(false)
   const [noteToDelete, setNoteToDelete] = useState<string | null>(null)
+  const { isVanishing, vanish } = useVanish(remove)
   const [saved, setSaved] = useState(false)
   const [showPreview, setShowPreview] = useState(true)
   const [fullscreen, setFullscreen] = useState(false)
@@ -917,7 +920,8 @@ export default function Notes() {
   }
 
   function deleteNote(id: string) {
-    remove(id)
+    vanish(id)
+    setNoteToDelete(null)
     setSelectedId(null)
     setFullscreen(false)
     setMenuOpen(false)
@@ -967,6 +971,7 @@ export default function Notes() {
           type="button"
           onClick={createNote}
           aria-label="New note"
+          data-tour="notes-new"
           className="grid size-9 place-items-center rounded-full bg-ink text-paper transition-transform active:scale-95"
         >
           <Icon name="compose" className="size-4.5" />
@@ -1024,6 +1029,7 @@ export default function Notes() {
                       key={note.id}
                       note={note}
                       active={note.id === selectedId}
+                      vanishing={isVanishing(note.id)}
                       query={query}
                       onSelect={() => selectNote(note.id)}
                       onDelete={() => setNoteToDelete(note.id)}
@@ -1120,10 +1126,7 @@ export default function Notes() {
               </button>
               <button
                 type="button"
-                onClick={() => {
-                  deleteNote(pendingDelete.id)
-                  setNoteToDelete(null)
-                }}
+                onClick={() => deleteNote(pendingDelete.id)}
                 className="rounded-full bg-ember px-4 py-3 text-[13.5px] font-semibold text-paper active:scale-[0.99]"
               >
                 Delete

@@ -10,6 +10,13 @@ const paths = {
       <path d="M12 2v2m0 16v2M4.9 4.9l1.4 1.4m11.4 11.4 1.4 1.4M2 12h2m16 0h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4" />
     </>
   ),
+  moon: <path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 1 0 9.8 9.8Z" />,
+  share: (
+    <>
+      <path d="M12 16V3m0 0 4 4m-4-4L8 7" />
+      <path d="M4 14v4.5A1.5 1.5 0 0 0 5.5 20h13a1.5 1.5 0 0 0 1.5-1.5V14" />
+    </>
+  ),
   check: (
     <>
       <path d="M3 6.5 5 8.5 8.5 5" />
@@ -105,6 +112,18 @@ const paths = {
       <path d="M4 17v2.5A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5V17" />
     </>
   ),
+  upload: (
+    <>
+      <path d="M12 15V3m0 0L7.5 7.5M12 3l4.5 4.5" />
+      <path d="M4 17v2.5A1.5 1.5 0 0 0 5.5 21h13a1.5 1.5 0 0 0 1.5-1.5V17" />
+    </>
+  ),
+  transfer: (
+    <>
+      <path d="M4 8.5h13m0 0-3.5-3.5M17 8.5 13.5 12" />
+      <path d="M20 15.5H7m0 0 3.5-3.5M7 15.5 10.5 19" />
+    </>
+  ),
   logout: (
     <>
       <path d="M9 21H5.5A1.5 1.5 0 0 1 4 19.5v-15A1.5 1.5 0 0 1 5.5 3H9" />
@@ -169,6 +188,44 @@ const paths = {
   ),
   expand: <path d="M14 4h6v6M20 4l-6.5 6.5M10 20H4v-6M4 20l6.5-6.5" />,
   collapse: <path d="M20 10h-6V4M14 10l6-6M4 14h6v6M10 14l-6 6" />,
+  monitor: (
+    <>
+      <rect x="2.5" y="4" width="19" height="12.5" rx="2" />
+      <path d="M9 20h6M12 16.5V20" />
+    </>
+  ),
+  help: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M9.6 9.4a2.5 2.5 0 0 1 4.8.9c0 1.7-2.4 2.1-2.4 3.4" />
+      <circle cx="12" cy="17.2" r="0.9" fill="currentColor" stroke="none" />
+    </>
+  ),
+  info: (
+    <>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 11v5.5" />
+      <circle cx="12" cy="7.6" r="0.9" fill="currentColor" stroke="none" />
+    </>
+  ),
+  timer: (
+    <>
+      <circle cx="12" cy="13" r="7.5" />
+      <path d="M12 10v3l2 1.5M10 2.5h4" />
+    </>
+  ),
+  play: <path d="M8 6.5v11l9-5.5L8 6.5Z" fill="currentColor" stroke="none" />,
+  pause: (
+    <>
+      <path d="M8 6v12M16 6v12" strokeWidth="2" />
+    </>
+  ),
+  reset: (
+    <>
+      <path d="M3 12a9 9 0 1 0 3-6.7" />
+      <path d="M3 4v4h4" />
+    </>
+  ),
 } satisfies Record<string, ReactNode>
 
 export type IconName = keyof typeof paths

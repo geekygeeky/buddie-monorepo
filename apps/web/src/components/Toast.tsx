@@ -48,7 +48,7 @@ export function toast(input: ToastInput): string {
 
 const variantStyles: Record<ToastVariant, { icon: 'spark' | 'check' | 'bell'; className: string }> = {
   default: { icon: 'spark', className: 'bg-ember-soft text-ember-deep' },
-  success: { icon: 'check', className: 'bg-[#e6f1e9] text-[#3f7351]' },
+  success: { icon: 'check', className: 'bg-moss-soft text-moss' },
   error: { icon: 'bell', className: 'bg-ember text-paper' },
 }
 

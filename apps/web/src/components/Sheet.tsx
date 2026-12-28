@@ -56,7 +56,7 @@ export default function Sheet({ open, onClose, title, description, children, wid
 
   return createPortal(
     <div className="fixed inset-0 z-[60] flex items-end justify-center md:items-center" role="dialog" aria-modal="true">
-      <div className="animate-fade-in absolute inset-0 bg-ink/40 backdrop-blur-[2px]" onClick={onClose} />
+      <div className="animate-fade-in absolute inset-0 bg-black/50 backdrop-blur-[2px]" onClick={onClose} />
 
       <div
         className={`sheet-anim relative flex max-h-[92dvh] w-full flex-col overflow-hidden rounded-t-[28px] border border-line bg-paper shadow-2xl md:max-h-[85dvh] md:rounded-3xl ${
