@@ -2,8 +2,59 @@ import { api } from './api'
 
 export type PushState = 'checking' | 'unsupported' | 'subscribed' | 'unsubscribed' | 'denied'
 
+/** Why push can't be used right now, when it can't. */
+export type PushBlocker =
+  | 'no-service-worker'
+  | 'no-push-manager'
+  | 'no-notification'
+  | 'no-registration'
+  | null
+
+export type PushDiagnostics = {
+  /** True when the browser exposes everything push needs. */
+  supported: boolean
+  /** What specifically is missing, if anything. */
+  blocker: PushBlocker
+  /** Current notification permission, when the browser exposes it. */
+  permission: 'default' | 'granted' | 'denied' | 'unknown'
+  /** Coarse device class, for tailoring the instructions. */
+  platform: 'ios' | 'android' | 'desktop'
+  /** True when running as an installed app rather than a browser tab. */
+  standalone: boolean
+  /** True when the app is being served by Vite dev (no service worker). */
+  dev: boolean
+}
+
 export function pushSupported(): boolean {
   return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window
+}
+
+/** Works out which push capability is missing and what device the user is on. */
+export function pushDiagnostics(): PushDiagnostics {
+  const ua = typeof navigator !== 'undefined' ? navigator.userAgent : ''
+  const isIos = /iPad|iPhone|iPod/.test(ua) || (ua.includes('Macintosh') && 'ontouchend' in document)
+  const isAndroid = /Android/.test(ua)
+  const standalone =
+    typeof window !== 'undefined' &&
+    (window.matchMedia?.('(display-mode: standalone)').matches ||
+      (navigator as { standalone?: boolean }).standalone === true)
+
+  let blocker: PushBlocker = null
+  if (!('serviceWorker' in navigator)) blocker = 'no-service-worker'
+  else if (!('PushManager' in window)) blocker = 'no-push-manager'
+  else if (!('Notification' in window)) blocker = 'no-notification'
+
+  const permission: PushDiagnostics['permission'] =
+    'Notification' in window ? Notification.permission : 'unknown'
+
+  return {
+    supported: blocker === null,
+    blocker,
+    permission,
+    platform: isIos ? 'ios' : isAndroid ? 'android' : 'desktop',
+    standalone,
+    dev: typeof import.meta !== 'undefined' && Boolean(import.meta.env?.DEV),
+  }
 }
 
 function urlBase64ToUint8Array(base64String: string): Uint8Array<ArrayBuffer> {

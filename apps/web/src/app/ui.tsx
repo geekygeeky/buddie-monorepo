@@ -21,8 +21,25 @@ export function PageHeader({
   )
 }
 
-export function Card({ children, className = '' }: { children: ReactNode; className?: string }) {
-  return <div className={`rounded-2xl border border-line bg-white ${className}`}>{children}</div>
+export function Card({
+  children,
+  className = '',
+  dataTour,
+}: {
+  children: ReactNode
+  className?: string
+  /** Optional `data-tour` target id used by the guided tour. */
+  dataTour?: string
+}) {
+  // If the caller supplies its own background utility, don't also apply bg-white:
+  // both classes end up in the stylesheet with bg-white emitted later, so it would win
+  // (and `.surface-dark` resets --color-white to #fff).
+  const hasOwnBg = /(?:^|\s)(?:!?bg-)/.test(className)
+  return (
+    <div data-tour={dataTour} className={`rounded-2xl border border-line ${hasOwnBg ? '' : 'bg-white'} ${className}`}>
+      {children}
+    </div>
+  )
 }
 
 export function EmptyState({
@@ -84,7 +101,7 @@ export function Chip({ children, tone = 'muted' }: { children: ReactNode; tone?:
   const tones = {
     muted: 'bg-cream text-muted',
     ember: 'bg-ember-soft text-ember-deep',
-    green: 'bg-[#e6f1e9] text-[#3f7351]',
+    green: 'bg-moss-soft text-moss',
   }
   return <span className={`rounded-full px-2.5 py-1 text-[11px] font-medium ${tones[tone]}`}>{children}</span>
 }

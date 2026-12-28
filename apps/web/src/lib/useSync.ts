@@ -4,6 +4,16 @@ import { toast } from '../components/Toast'
 
 const SAVE_DELAY = 700
 
+/**
+ * Ask every mounted synced collection to reconcile with the server again.
+ * Used after a bulk import, so imported rows appear without a full reload.
+ */
+export const RESYNC_EVENT = 'buddie:resync'
+
+export function resyncCollections() {
+  if (typeof window !== 'undefined') window.dispatchEvent(new Event(RESYNC_EVENT))
+}
+
 type SyncedItem = {
   id: string
   updatedAt?: string
@@ -113,10 +123,16 @@ export function useSyncedCollection<T extends SyncedItem>(resource: string, cach
       const pendingCreates = new Set(readStringSet(pendingCreatesKey))
       const hadKnown = localStorage.getItem(knownKey) !== null
       const known = new Set(readStringSet(knownKey))
-      // Migration: if we've never tracked known IDs, seed from current local cache so
-      // pre-existing items aren't treated as "new unseen" and resurrected after remote delete.
+      // Migration: if we've never tracked known IDs, this device has never
+      // reconciled with the server. Seed from the local cache and treat those
+      // items as pending creates so they get uploaded instead of dropped
+      // (we can't tell them apart from remotely deleted rows yet).
       if (!hadKnown) {
-        for (const item of readCache<T>(cacheKey)) known.add(item.id)
+        for (const item of readCache<T>(cacheKey)) {
+          known.add(item.id)
+          pendingCreates.add(item.id)
+        }
+        writeStringSet(pendingCreatesKey, [...pendingCreates])
       }
       // Mark everything currently on server as known-synced.
       for (const item of server) known.add(item.id)
@@ -191,9 +207,12 @@ export function useSyncedCollection<T extends SyncedItem>(resource: string, cach
     runSync()
     // When connection returns, flush pending deletes/creates and reconcile.
     window.addEventListener('online', runSync)
+    // A bulk import (or any external change) can ask collections to re-pull.
+    window.addEventListener(RESYNC_EVENT, runSync)
     return () => {
       cancelled = true
       window.removeEventListener('online', runSync)
+      window.removeEventListener(RESYNC_EVENT, runSync)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [resource, cacheKey, tombstonesKey, pendingCreatesKey, knownKey])

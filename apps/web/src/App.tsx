@@ -1,31 +1,56 @@
-import { lazy, Suspense } from 'react'
+import { lazy, Suspense, type ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
-import Landing from './pages/Landing'
-import Login from './pages/Login'
 import AppLayout from './app/AppLayout'
-import MyDay from './app/pages/MyDay'
-import Tasks from './app/pages/Tasks'
-import Inbox from './app/pages/Inbox'
-import CalendarPage from './app/pages/Calendar'
-import People from './app/pages/People'
-import Insights from './app/pages/Insights'
-import Settings from './app/pages/Settings'
 import { RequireAuth } from './lib/auth'
 import { ToastProvider } from './components/Toast'
 
-// The rich-text editor (TipTap) is heavy; load it only when Notes is opened.
+// Every route is split into its own chunk so a cold launch only downloads the
+// screen the user is actually opening. Eagerly importing all pages (and the
+// marketing landing page) put a lot of JS on the critical path before the
+// splash could clear. Notes is the heaviest (TipTap), so it stays lazy too.
+const Landing = lazy(() => import('./pages/Landing'))
+const Login = lazy(() => import('./pages/Login'))
+const MyDay = lazy(() => import('./app/pages/MyDay'))
+const Tasks = lazy(() => import('./app/pages/Tasks'))
+const Inbox = lazy(() => import('./app/pages/Inbox'))
 const Notes = lazy(() => import('./app/pages/Notes'))
+const CalendarPage = lazy(() => import('./app/pages/Calendar'))
+const People = lazy(() => import('./app/pages/People'))
+const Insights = lazy(() => import('./app/pages/Insights'))
+const Settings = lazy(() => import('./app/pages/Settings'))
+const Credits = lazy(() => import('./app/pages/Credits'))
+const Billing = lazy(() => import('./app/pages/Billing'))
+const Data = lazy(() => import('./app/pages/Data'))
+const Privacy = lazy(() => import('./app/pages/Privacy'))
 
-function NotesFallback() {
-  return <div className="py-16 text-center text-sm text-muted">Loading notes…</div>
+function RouteFallback() {
+  return <div className="py-16 text-center text-sm text-muted">Loading…</div>
+}
+
+function Lazy({ children }: { children: ReactNode }) {
+  return <Suspense fallback={<RouteFallback />}>{children}</Suspense>
 }
 
 export default function App() {
   return (
     <>
       <Routes>
-        <Route path="/" element={<Landing />} />
-        <Route path="/login" element={<Login />} />
+        <Route
+          path="/"
+          element={
+            <Lazy>
+              <Landing />
+            </Lazy>
+          }
+        />
+        <Route
+          path="/login"
+          element={
+            <Lazy>
+              <Login />
+            </Lazy>
+          }
+        />
         <Route
           path="/app"
           element={
@@ -34,21 +59,102 @@ export default function App() {
             </RequireAuth>
           }
         >
-          <Route index element={<MyDay />} />
-          <Route path="tasks" element={<Tasks />} />
-          <Route path="inbox" element={<Inbox />} />
+          <Route
+            index
+            element={
+              <Lazy>
+                <MyDay />
+              </Lazy>
+            }
+          />
+          <Route
+            path="tasks"
+            element={
+              <Lazy>
+                <Tasks />
+              </Lazy>
+            }
+          />
+          <Route
+            path="inbox"
+            element={
+              <Lazy>
+                <Inbox />
+              </Lazy>
+            }
+          />
           <Route
             path="notes"
             element={
-              <Suspense fallback={<NotesFallback />}>
+              <Lazy>
                 <Notes />
-              </Suspense>
+              </Lazy>
             }
           />
-          <Route path="calendar" element={<CalendarPage />} />
-          <Route path="people" element={<People />} />
-          <Route path="insights" element={<Insights />} />
-          <Route path="settings" element={<Settings />} />
+          <Route
+            path="calendar"
+            element={
+              <Lazy>
+                <CalendarPage />
+              </Lazy>
+            }
+          />
+          <Route
+            path="people"
+            element={
+              <Lazy>
+                <People />
+              </Lazy>
+            }
+          />
+          <Route
+            path="insights"
+            element={
+              <Lazy>
+                <Insights />
+              </Lazy>
+            }
+          />
+          <Route
+            path="credits"
+            element={
+              <Lazy>
+                <Credits />
+              </Lazy>
+            }
+          />
+          <Route
+            path="billing"
+            element={
+              <Lazy>
+                <Billing />
+              </Lazy>
+            }
+          />
+          <Route
+            path="data"
+            element={
+              <Lazy>
+                <Data />
+              </Lazy>
+            }
+          />
+          <Route
+            path="privacy"
+            element={
+              <Lazy>
+                <Privacy />
+              </Lazy>
+            }
+          />
+          <Route
+            path="settings"
+            element={
+              <Lazy>
+                <Settings />
+              </Lazy>
+            }
+          />
         </Route>
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>

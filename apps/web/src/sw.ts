@@ -36,6 +36,7 @@ type PushPayload = {
   title?: string
   body?: string
   url?: string
+  tag?: string
 }
 
 self.addEventListener('push', (event) => {
@@ -49,28 +50,46 @@ self.addEventListener('push', (event) => {
   }
 
   const title = payload.title ?? 'Buddie'
+  const tag = payload.tag ?? 'buddie-reminder'
   event.waitUntil(
     self.registration.showNotification(title, {
       body: payload.body ?? 'You have something new.',
       icon: '/icons/icon-192.png',
+      badge: '/icons/icon-192.png',
+      tag,
+      renotify: true,
       data: { url: payload.url ?? '/app' },
-    }),
+    } as NotificationOptions),
   )
 })
 
 self.addEventListener('notificationclick', (event) => {
   event.notification.close()
   const url = (event.notification.data as { url?: string } | undefined)?.url ?? '/app'
+  const target = new URL(url, self.location.origin)
 
   event.waitUntil(
     (async () => {
       const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true })
       for (const client of windows) {
+        // Reuse the open tab and jump straight to the item the reminder is about.
+        try {
+          const clientUrl = new URL(client.url)
+          if (clientUrl.origin === target.origin) {
+            if (clientUrl.pathname + clientUrl.search !== target.pathname + target.search) {
+              await client.navigate(target.href)
+            }
+            await client.focus()
+            return
+          }
+        } catch {
+          // Ignore malformed client URLs and fall through to focusing.
+        }
         await client.focus()
-        await client.navigate(url)
         return
       }
-      await self.clients.openWindow(url)
+      await self.clients.openWindow(target.href)
     })(),
   )
 })
+
