@@ -9,7 +9,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "deploy": "pnpm --env-file .env.prod build && wrangler pages deploy dist --project-name usebuddie"
+    "deploy": "pnpm --env-file .env.prod build && wrangler pages deploy dist --project-name usebuddie --branch production"
   },
   "dependencies": {
     "@tiptap/extension-highlight": "^3.35.3",
