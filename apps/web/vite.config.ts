@@ -26,13 +26,16 @@ export default defineConfig({
       manifest: {
         name: "Buddie",
         short_name: "Buddie",
+        id: "/app",
         description:
           "Your personal operating system. Capture anything, never lose track.",
-        start_url: "/app",
+        start_url: "/app?source=pwa",
         scope: "/",
         display: "standalone",
-        background_color: "#faf9f5",
+        background_color: "#E4562B",
         theme_color: "#080B10",
+        launch_handler: { client_mode: "navigate-existing" },
+        handle_links: "preferred",
         icons: [
           { src: "/icons/icon-192.png", sizes: "192x192", type: "image/png" },
           { src: "/icons/icon-512.png", sizes: "512x512", type: "image/png" },
@@ -44,9 +47,19 @@ export default defineConfig({
           },
         ],
         shortcuts: [
-          { name: "Capture to Inbox", url: "/app/inbox" },
+          { name: "Capture to Inbox", url: "/app/inbox?capture=1" },
           { name: "My Day", url: "/app" },
         ],
+        share_target: {
+          action: "/app/inbox",
+          method: "GET",
+          enctype: "application/x-www-form-urlencoded",
+          params: {
+            title: "title",
+            text: "text",
+            url: "url",
+          },
+        },
       },
       injectManifest: {
         globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
@@ -63,3 +76,4 @@ export default defineConfig({
   },
   preview: { host: true, proxy },
 });
+
