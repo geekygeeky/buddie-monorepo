@@ -10,6 +10,7 @@
     "db:create": "wrangler d1 create buddie",
     "vapid:generate": "node scripts/generate-vapid-keys.mjs",
     "test:webpush": "node --experimental-strip-types scripts/test-webpush.mjs",
+    "test:reminders": "node --experimental-strip-types scripts/test-reminders.mjs",
     "db:migrate:local": "wrangler d1 migrations apply buddie --local",
     "db:migrate:remote": "wrangler d1 migrations apply buddie --remote"
   },
