@@ -25,3 +25,8 @@ GOOGLE_CLIENT_SECRET=
 VAPID_PUBLIC_KEY=
 VAPID_PRIVATE_KEY=
 VAPID_SUBJECT=mailto:hello@buddie.app
+
+# AI credits granted to the balance once per UTC day. Minimum 1 credit is charged per AI call.
+AI_DAILY_ALLOWANCE_FREE=5
+AI_DAILY_ALLOWANCE_PRO=25
+AI_DAILY_ALLOWANCE_MOMENTUM=50
