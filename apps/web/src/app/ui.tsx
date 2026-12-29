@@ -1,4 +1,4 @@
-import { Component, type ReactNode } from 'react'
+import { Component, useEffect, useState, type ReactNode } from 'react'
 import Icon, { type IconName } from '../components/Icon'
 
 export function PageHeader({
@@ -66,7 +66,13 @@ export function EmptyState({
 }
 
 export function Avatar({ name, src, size = 36 }: { name: string | null; src?: string | null; size?: number }) {
-  const initials = (name ?? '?')
+  const [failedSrc, setFailedSrc] = useState<string | null>(null)
+
+  useEffect(() => {
+    setFailedSrc(null)
+  }, [src])
+
+  const initials = (name ?? '')
     .split(' ')
     .map((part) => part[0])
     .filter(Boolean)
@@ -74,7 +80,9 @@ export function Avatar({ name, src, size = 36 }: { name: string | null; src?: st
     .join('')
     .toUpperCase()
 
-  if (src) {
+  const showImage = Boolean(src) && failedSrc !== src
+
+  if (showImage && src) {
     return (
       <img
         src={src}
@@ -83,16 +91,24 @@ export function Avatar({ name, src, size = 36 }: { name: string | null; src?: st
         height={size}
         className="rounded-full object-cover"
         style={{ width: size, height: size }}
+        onError={() => setFailedSrc(src)}
       />
     )
   }
 
   return (
     <span
-      className="grid shrink-0 place-items-center rounded-full bg-ink text-[12px] font-semibold text-paper"
+      aria-label={name ?? 'User'}
+      className="grid shrink-0 place-items-center rounded-full bg-ink text-paper"
       style={{ width: size, height: size }}
     >
-      {initials}
+      {initials ? (
+        <span className="font-semibold" style={{ fontSize: Math.max(10, Math.round(size * 0.34)) }}>
+          {initials}
+        </span>
+      ) : (
+        <Icon name="user" className="size-[52%]" />
+      )}
     </span>
   )
 }
