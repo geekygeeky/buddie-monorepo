@@ -277,6 +277,8 @@ export default function MyDay() {
   const { items: inbox } = useSyncedCollection<InboxItem>('inbox', 'buddie.inbox')
   const { items: notes } = useSyncedCollection<Note>('notes', 'buddie.notes')
   const [subtaskTaskId, setSubtaskTaskId] = useState<string | null>(null)
+  const [expandedPriorityIds, setExpandedPriorityIds] = useState<Record<string, true>>({})
+  const [expandedSubtaskIds, setExpandedSubtaskIds] = useState<Record<string, true>>({})
   const [selectedEventId, setSelectedEventId] = useState<string | null>(null)
   const [aiBriefing, setAiBriefing] = useState<Briefing | null>(null)
   const [aiBusy, setAiBusy] = useState(false)
@@ -472,8 +474,14 @@ export default function MyDay() {
                   <RoundCheck checked={task.done} onChange={() => toggleTask(task.id)} />
                   <button
                     type="button"
-                    onClick={() => setSubtaskTaskId(task.id)}
-                    className="min-w-0 flex-1 truncate text-left text-[13.5px] active:opacity-70"
+                    onClick={() => {
+                      if (!expandedPriorityIds[task.id] && (task.title?.length ?? 0) > 42) {
+                        setExpandedPriorityIds((prev) => ({ ...prev, [task.id]: true }))
+                        return
+                      }
+                      setSubtaskTaskId(task.id)
+                    }}
+                    className={`min-w-0 flex-1 text-left text-[13.5px] active:opacity-70 ${expandedPriorityIds[task.id] ? 'whitespace-normal break-words' : 'truncate'}`}
                   >
                     {task.title}
                   </button>
@@ -594,9 +602,21 @@ export default function MyDay() {
                     checked={subtask.done}
                     onChange={() => toggleSubtask(subtaskTask.id, subtask.id)}
                   />
-                  <span className={`min-w-0 flex-1 truncate text-[13px] ${subtask.done ? 'text-muted line-through' : ''}`}>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setExpandedSubtaskIds((prev) => {
+                        const next = { ...prev }
+                        if (next[subtask.id]) delete next[subtask.id]
+                        else next[subtask.id] = true
+                        return next
+                      })
+                    }
+                    className={`min-w-0 flex-1 text-left text-[13px] ${expandedSubtaskIds[subtask.id] ? 'whitespace-normal break-words' : 'truncate'} ${subtask.done ? 'text-muted line-through' : ''}`}
+                    title="Tap to show full subtask"
+                  >
                     {subtask.title}
-                  </span>
+                  </button>
                 </div>
               ))}
               {(subtaskTask.subtasks ?? []).length === 0 && (

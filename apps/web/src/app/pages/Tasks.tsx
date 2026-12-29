@@ -108,6 +108,8 @@ export default function Tasks() {
   const [draft, setDraft] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [subtaskDraft, setSubtaskDraft] = useState("");
+  const [expandedTaskIds, setExpandedTaskIds] = useState<Record<string, true>>({});
+  const [expandedSubtaskIds, setExpandedSubtaskIds] = useState<Record<string, true>>({});
   const [reminderError, setReminderError] = useState<string | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Task | null>(null);
   const [pomodoroOpen, setPomodoroOpen] = useState(false);
@@ -749,11 +751,17 @@ export default function Tasks() {
                 />
                 <button
                   type="button"
-                  onClick={() => openTask(task.id)}
+                  onClick={() => {
+                    if (!expandedTaskIds[task.id] && (task.title?.length ?? 0) > 42) {
+                      setExpandedTaskIds((prev) => ({ ...prev, [task.id]: true }))
+                      return
+                    }
+                    openTask(task.id)
+                  }}
                   className="min-w-0 flex-1 py-0.5 text-left"
                 >
                   <p
-                    className={`truncate text-[14px] ${task.done ? "text-muted line-through" : ""}`}
+                    className={`${expandedTaskIds[task.id] ? "whitespace-normal break-words" : "truncate"} text-[14px] ${task.done ? "text-muted line-through" : ""}`}
                   >
                     {task.title}
                   </p>
@@ -814,11 +822,12 @@ export default function Tasks() {
       >
         {selected && (
           <div className="flex flex-col gap-4">
-            <input
+            <textarea
               value={selected.title}
+              rows={2}
               onChange={(event) => patchSelected({ title: event.target.value })}
               placeholder="Task name"
-              className="w-full rounded-xl border border-line bg-white px-4 py-3 text-[16px] font-medium outline-none placeholder:text-muted/50 focus:border-ink/20 lg:text-[15px]"
+              className="min-h-[52px] w-full resize-y rounded-xl border border-line bg-white px-4 py-3 text-[16px] font-medium leading-relaxed outline-none placeholder:text-muted/50 focus:border-ink/20 lg:text-[15px]"
             />
 
             <div className="grid grid-cols-2 gap-3">
@@ -963,11 +972,21 @@ export default function Tasks() {
                     checked={subtask.done}
                     onChange={() => toggleSubtask(subtask.id)}
                   />
-                  <span
-                    className={`min-w-0 flex-1 truncate text-[13px] ${subtask.done ? "text-muted line-through" : ""}`}
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setExpandedSubtaskIds((prev) => {
+                        const next = { ...prev }
+                        if (next[subtask.id]) delete next[subtask.id]
+                        else next[subtask.id] = true
+                        return next
+                      })
+                    }
+                    className={`min-w-0 flex-1 text-left text-[13px] ${expandedSubtaskIds[subtask.id] ? "whitespace-normal break-words" : "truncate"} ${subtask.done ? "text-muted line-through" : ""}`}
+                    title="Tap to show full subtask"
                   >
                     {subtask.title}
-                  </span>
+                  </button>
                   <button
                     type="button"
                     onClick={() => removeSubtask(subtask.id)}
