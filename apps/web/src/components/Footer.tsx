@@ -1,34 +1,36 @@
-import Icon from "./Icon";
-import { Logo } from "./Nav";
+import { Link } from 'react-router-dom'
+import Icon from './Icon'
+import { Logo } from './Nav'
 
-type FooterLink = { label: string; href: string };
-type FooterColumn = { title: string; links: FooterLink[] };
+type FooterLink = { label: string; href: string; internal?: boolean }
+type FooterColumn = { title: string; links: FooterLink[] }
 
 const columns: FooterColumn[] = [
   {
-    title: "Product",
+    title: 'Product',
     links: [
-      { label: "How it works", href: "#product" },
-      { label: "Modules", href: "#modules" },
-      { label: "Pricing", href: "#pricing" },
+      { label: 'How it works', href: '/#product' },
+      { label: 'Modules', href: '/#modules' },
+      { label: 'Features', href: '/features', internal: true },
+      { label: 'Pricing', href: '/#pricing' },
+      { label: 'Changelog', href: '/changelog', internal: true },
     ],
   },
   {
-    title: "Company",
+    title: 'Company',
     links: [
-      { label: "About", href: "#top" },
-      { label: "Blog", href: "#top" },
-      { label: "Contact", href: "#top" },
+      { label: 'About', href: '/#top' },
+      { label: 'Contact', href: 'mailto:hello@buddieapp.com' },
     ],
   },
   {
-    title: "Legal",
+    title: 'Legal',
     links: [
-      { label: "Privacy", href: "#top" },
-      { label: "Terms", href: "#top" },
+      { label: 'Privacy', href: '/app/privacy', internal: true },
+      { label: 'Terms', href: '/#top' },
     ],
   },
-];
+]
 
 export default function Footer() {
   return (
@@ -38,8 +40,7 @@ export default function Footer() {
           <div>
             <Logo />
             <p className="mt-4 max-w-xs text-sm leading-relaxed text-muted">
-              Your personal operating system. Capture anything, and never lose
-              track of what matters.
+              Your personal operating system. Capture anything, and never lose track of what matters.
             </p>
             <p className="mt-5 flex items-center gap-1.5 text-[12px] text-muted">
               <Icon name="spark" className="size-3.5 text-ember" />
@@ -49,18 +50,19 @@ export default function Footer() {
 
           {columns.map((col) => (
             <div key={col.title}>
-              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">
-                {col.title}
-              </p>
+              <p className="text-[11px] font-semibold uppercase tracking-[0.14em] text-muted">{col.title}</p>
               <ul className="mt-4 space-y-2.5">
                 {col.links.map((link) => (
                   <li key={link.label}>
-                    <a
-                      href={link.href}
-                      className="text-sm text-ink/70 transition-colors hover:text-ink"
-                    >
-                      {link.label}
-                    </a>
+                    {link.internal ? (
+                      <Link to={link.href} className="text-sm text-ink/70 transition-colors hover:text-ink">
+                        {link.label}
+                      </Link>
+                    ) : (
+                      <a href={link.href} className="text-sm text-ink/70 transition-colors hover:text-ink">
+                        {link.label}
+                      </a>
+                    )}
                   </li>
                 ))}
               </ul>
@@ -69,10 +71,10 @@ export default function Footer() {
         </div>
 
         <div className="mt-12 flex flex-col items-start justify-between gap-3 border-t border-line pt-6 text-[12px] text-muted sm:flex-row sm:items-center">
-          <p>© {new Date().getFullYear()} Buddie. All rights reserved.</p>
-          <p>Cross-platform · Works wherever you do</p>
+          <p>(c) {new Date().getFullYear()} Buddie. All rights reserved.</p>
+          <p>Cross-platform. Works wherever you do.</p>
         </div>
       </div>
     </footer>
-  );
+  )
 }

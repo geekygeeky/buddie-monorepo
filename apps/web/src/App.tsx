@@ -10,6 +10,8 @@ import { ToastProvider } from './components/Toast'
 // splash could clear. Notes is the heaviest (TipTap), so it stays lazy too.
 const Landing = lazy(() => import('./pages/Landing'))
 const Login = lazy(() => import('./pages/Login'))
+const Features = lazy(() => import('./pages/Features'))
+const Changelog = lazy(() => import('./pages/Changelog'))
 const MyDay = lazy(() => import('./app/pages/MyDay'))
 const Tasks = lazy(() => import('./app/pages/Tasks'))
 const Inbox = lazy(() => import('./app/pages/Inbox'))
@@ -24,7 +26,7 @@ const Data = lazy(() => import('./app/pages/Data'))
 const Privacy = lazy(() => import('./app/pages/Privacy'))
 
 function RouteFallback() {
-  return <div className="py-16 text-center text-sm text-muted">Loading…</div>
+  return <div className="py-16 text-center text-sm text-muted">Loading.</div>
 }
 
 function Lazy({ children }: { children: ReactNode }) {
@@ -48,6 +50,22 @@ export default function App() {
           element={
             <Lazy>
               <Login />
+            </Lazy>
+          }
+        />
+        <Route
+          path="/features"
+          element={
+            <Lazy>
+              <Features />
+            </Lazy>
+          }
+        />
+        <Route
+          path="/changelog"
+          element={
+            <Lazy>
+              <Changelog />
             </Lazy>
           }
         />
