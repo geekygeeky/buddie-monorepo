@@ -12,6 +12,22 @@ export type Bindings = {
   VAPID_PUBLIC_KEY?: string
   VAPID_PRIVATE_KEY?: string
   VAPID_SUBJECT?: string
+  AI_DAILY_ALLOWANCE_FREE?: string
+  AI_DAILY_ALLOWANCE_PRO?: string
+  AI_DAILY_ALLOWANCE_MOMENTUM?: string
+  /** Older name for the Pro allowance; still read as a fallback. */
+  AI_DAILY_ALLOWANCE_PAID?: string
+  REMINDER_QUEUE?: Queue<ReminderQueueMessage>
+}
+
+export type ReminderQueueMessage = {
+  kind: 'task' | 'event'
+  id: string
+  userId: string
+  title: string
+  body: string
+  url: string
+  remindAt: string
 }
 
 export type SessionUser = {
